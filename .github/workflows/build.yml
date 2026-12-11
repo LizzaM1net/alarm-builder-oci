@@ -1,0 +1,62 @@
+name: Build
+
+permissions:
+  contents: read
+  packages: write
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-26.04-arm
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install pacstrap
+        run: |
+          sudo apt update
+          sudo apt install arch-install-scripts pacman-package-manager
+
+      - name: Init alarm keyring
+        run: |
+          sudo mkdir -p /opt/alarm-keyring
+          sudo chmod 700 /opt/alarm-keyring
+          sudo pacman-key --gpgdir /opt/alarm-keyring --init
+          echo "allow-weak-key-signatures" | \
+            sudo tee -a /opt/alarm-keyring/gpg.conf
+
+          sudo gpg --homedir /opt/alarm-keyring \
+            --keyserver hkps://keyserver.ubuntu.com \
+            --keyserver-options no-self-sigs-only,no-import-clean \
+            --recv-keys \
+            02922214DE8981D14DC2ACABBC704E86B823CD25 \
+            9D22B7BB678DC056B1F7723CB55C5315DCD9EE1A \
+            69DD6C8FD314223E14362848BF7EEF7A9C6B5765 \
+            68B3537F39A313B3E574D06777193F152BDBE6A6
+
+          sudo pacman-key --gpgdir /opt/alarm-keyring --lsign-key \
+            02922214DE8981D14DC2ACABBC704E86B823CD25 \
+            9D22B7BB678DC056B1F7723CB55C5315DCD9EE1A \
+            69DD6C8FD314223E14362848BF7EEF7A9C6B5765
+
+          sudo gpg --homedir /opt/alarm-keyring --import-ownertrust <<'EOF'
+          02922214DE8981D14DC2ACABBC704E86B823CD25:4:
+          9D22B7BB678DC056B1F7723CB55C5315DCD9EE1A:4:
+          69DD6C8FD314223E14362848BF7EEF7A9C6B5765:4:
+          EOF
+
+          sudo gpg --homedir /opt/alarm-keyring \
+            --check-sigs 68B3537F39A313B3E574D06777193F152BDBE6A6
+
+      - name: Build image
+        run: |
+          mkdir rootfs
+          sudo pacstrap -C pacman.conf -G rootfs/ base
+          sudo tar --numeric-owner -C rootfs -cpf rootfs.tar .
