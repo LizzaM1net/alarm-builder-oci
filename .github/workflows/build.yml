@@ -64,9 +64,10 @@ jobs:
 
       - name: Build image
         run: |
-          mkdir rootfs/build
-          sudo pacstrap -C rootfs/pacman.conf -G rootfs/build base
-          sudo tar --numeric-owner -C rootfs/build -cpf rootfs.tar .
+          cd rootfs
+          mkdir build
+          sudo pacstrap -C pacman.conf -G build base
+          sudo tar --numeric-owner -C build -cpf rootfs.tar .
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
