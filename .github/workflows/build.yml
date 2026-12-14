@@ -82,7 +82,7 @@ jobs:
       - name: Build and push rootfs
         uses: docker/build-push-action@v6
         with:
-          context: .
+          context: rootfs
           platforms: linux/arm64
           push: true
           tags: |
