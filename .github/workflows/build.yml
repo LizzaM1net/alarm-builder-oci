@@ -66,7 +66,9 @@ jobs:
         run: |
           cd rootfs
           mkdir build
-          sudo pacstrap -C pacman.conf -G build base
+          sudo pacstrap -C pacman.conf -K build base archlinuxarm-keyring
+          sudo pacman-key --gpgdir build/etc/pacman.d/gnupg --populate-from build/usr/share/pacman/keyrings --populate archlinuxarm
+
           sudo tar --numeric-owner -C build -cpf rootfs.tar .
 
       - name: Set up Docker Buildx
